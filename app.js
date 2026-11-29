@@ -26,15 +26,15 @@ function render(){
  const sources=document.getElementById('source-filter').options;
  sources.namedItem('arxiv-count').textContent=`arXiv 预印本 (${current.filter(p=>sourceOf(p)==='arxiv').length})`;
  sources.namedItem('journal-count').textContent=`期刊论文 (${current.filter(p=>sourceOf(p)==='journal').length})`;
- document.getElementById('issue-date').textContent=selectedDate?prettyDate(selectedDate):'等待首次数据更新';
- document.getElementById('updated-at').textContent=dataset?.updatedAt?`更新于 ${dataset.updatedAt}`:'数据尚未生成';
+ document.getElementById('issue-date').textContent=selectedDate?`最新论文批次 · ${prettyDate(selectedDate)}`:'等待首次数据更新';
+ document.getElementById('updated-at').textContent=dataset?.updatedAt?`最近采集 ${dataset.updatedAt.replace(' CST','')}`:'尚未采集';
  document.getElementById('batch-total').textContent=dates.length?`${dates.length} 个批次`:'暂无批次';
  document.getElementById('topic-grid').innerHTML=topicOrder.map(key=>{
    const t=topics[key], count=topicPapers(current,key).length;
    return `<a href="#papers-panel" class="topic-card ${key}" data-topic-card="${key}"><span class="topic-symbol">${t.icon}</span><span class="topic-label">${esc(t.category)}</span><h2>${t.name}</h2><div class="paper-count">${count}<small>篇</small></div><p>${t.desc}</p></a>`;
  }).join('');
  document.querySelectorAll('[data-topic-card]').forEach(card=>card.addEventListener('click',()=>{selectedTopic=card.dataset.topicCard;document.getElementById('topic-filter').value=selectedTopic;renderPapers();}));
- document.getElementById('batch-list').innerHTML=dates.length?dates.map((date,index)=>`<button class="batch-button${date===selectedDate?' active':''}" data-date="${date}">${date===dates[0]?`${date.slice(5).replace('-','月')}日（最新）`:date}<small>${dataset.batches[date].papers.length} 篇</small></button>`).join(''):'<span class="empty-state">尚无批次数据。运行 update.py 获取每日论文。</span>';
+ document.getElementById('batch-list').innerHTML=dates.length?dates.map((date,index)=>{const papers=dataset.batches[date].papers;const arxiv=papers.filter(p=>sourceOf(p)==='arxiv').length;const journals=papers.length-arxiv;return `<button class="batch-button${date===selectedDate?' active':''}" data-date="${date}">${date===dates[0]?`${date.slice(5).replace('-','月')}日（最新）`:date}<small>${arxiv} arXiv · ${journals} 期刊</small></button>`}).join(''):'<span class="empty-state">尚无批次数据。运行 update.py 获取每日论文。</span>';
  document.querySelectorAll('[data-date]').forEach(button=>button.addEventListener('click',()=>{selectedDate=button.dataset.date;render()}));
  document.getElementById('papers-eyebrow').textContent=selectedDate?`DAILY BATCH / ${selectedDate}`:'DAILY BATCH';
  document.getElementById('papers-title').textContent=selectedDate?`${prettyDate(selectedDate)} · 相关论文`:'今日相关论文';
