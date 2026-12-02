@@ -69,7 +69,7 @@ def normalize_entry(paper_id, title, summary, authors, published, categories):
             "url": f"https://arxiv.org/abs/{paper_id}"}
 
 def request_rss(category: str) -> list[dict]:
-    url = f"https://export.arxiv.org/rss/{category}"
+    url = f"https://rss.arxiv.org/rss/{category}"
     if requests:
         response = requests.get(url, timeout=45, headers={"User-Agent": "PersonalArxivDailyDigest/1.0"})
         response.raise_for_status()
@@ -104,9 +104,15 @@ def request_feed(category: str, start: int, count: int) -> list[dict]:
     params = {"search_query": f"cat:{category}", "start": str(start), "max_results": str(count),
               "sortBy": "submittedDate", "sortOrder": "descending"}
     url = API + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "PersonalArxivDailyDigest/1.0"})
-    with urllib.request.urlopen(req, timeout=45) as response:
-        root = ET.fromstring(response.read())
+    if requests:
+        response = requests.get(url, timeout=45, headers={"User-Agent": "PersonalArxivDailyDigest/1.0"})
+        response.raise_for_status()
+        raw = response.content
+    else:
+        req = urllib.request.Request(url, headers={"User-Agent": "PersonalArxivDailyDigest/1.0"})
+        with urllib.request.urlopen(req, timeout=45) as response:
+            raw = response.read()
+    root = ET.fromstring(raw)
     entries = []
     for node in root.findall("a:entry", NS):
         paper_id = node.findtext("a:id", default="", namespaces=NS).rsplit("/", 1)[-1].split("v")[0]
